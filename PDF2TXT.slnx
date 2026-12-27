@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PDF2TXT.Application/PDF2TXT.Application.csproj" />
+    <Project Path="src/PDF2TXT.Desktop/PDF2TXT.Desktop.csproj" />
+    <Project Path="src/PDF2TXT.Domain/PDF2TXT.Domain.csproj" />
+    <Project Path="src/PDF2TXT.Infrastructure/PDF2TXT.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PDF2TXT.Tests/PDF2TXT.Tests.csproj" />
+  </Folder>
+</Solution>
