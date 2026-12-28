@@ -1,4 +1,4 @@
-﻿
+﻿using PDF2TXT.Infrastructure.Export;
 using PDF2TXT.Infrastructure.Pdf;
 using PDF2TXT.Application.Services;
 
@@ -55,5 +55,37 @@ Console.WriteLine($"Errores: {result.TotalErrors}");
 Console.WriteLine($"Total de registros: {result.TotalItems}");
 Console.WriteLine($"Puede exportar: {result.CanExport}");
 
-Environment.ExitCode = result.CanExport ? 0 : 1;
+
+if (!result.CanExport)
+{
+    Console.WriteLine("EXPORTACION BLOQUEADA");
+    Environment.ExitCode = 1;
+    return;
+}
+
+try
+{
+    var exporter = new TxtInventoryExporter();
+
+    var timestamp = DateTimeOffset.Now;
+
+    string outputPath = Path.Combine(
+        Directory.GetCurrentDirectory(),
+        "output",
+        $"Inventario_{timestamp:yyyyMMdd_HHmmss}.txt");
+
+    exporter.Export(result, outputPath, timestamp);
+
+    Console.WriteLine(new string('=', 60));
+    Console.WriteLine("EXPORTACION EXITOSA");
+    Console.WriteLine($"Archivo: {outputPath}");
+    Console.WriteLine($"Registros: {result.TotalItems}");
+
+    Environment.ExitCode = 0;
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"ERROR DE EXPORTACION: {ex.Message}");
+    Environment.ExitCode = 1;
+}
 
