@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PDF2TXT.Domain\PDF2TXT.Domain.csproj" />
     <ProjectReference Include="..\..\src\PDF2TXT.Application\PDF2TXT.Application.csproj" />
+    <ProjectReference Include="..\..\src\PDF2TXT.Infrastructure\PDF2TXT.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
