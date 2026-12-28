@@ -1,56 +1,59 @@
 ﻿
 using PDF2TXT.Infrastructure.Pdf;
+using PDF2TXT.Application.Services;
 
 var parser = new InventoryPdfParser();
+var detector = new DuplicateDetector();
+
+var processor = new InventoryBatchProcessor(
+    parser, detector);
 
 string samplesPath = Path.Combine(
     Directory.GetCurrentDirectory(),
     "data", "samples");
 
 var files = Directory.GetFiles(samplesPath, "*.pdf")
-    .OrderBy(f => f);
+    .OrderBy(file => file)
+    .ToArray();
 
-int total = 0;
-int successful = 0;
-int failed = 0;
+Console.WriteLine("DIAGNOSTICO DE PROCESAMIENTO POR LOTES");
+Console.WriteLine($"Archivos recibidos: {files.Length}");
 
-Console.WriteLine("DIAGNOSTICO DEL PARSER ESPACIAL V1");
+var result = processor.Process(files);
 
-foreach (var file in files)
+Console.WriteLine(new string('=', 60));
+Console.WriteLine("DOCUMENTOS ACEPTADOS");
+
+foreach (var document in result.Documents)
 {
-    Console.WriteLine(new string('=', 60));
-    Console.WriteLine($"Archivo: {Path.GetFileName(file)}");
-
-    try
-    {
-        var inventory = parser.Parse(file);
-
-        Console.WriteLine($"Folio: {inventory.Folio}");
-        Console.WriteLine($"Registros: {inventory.TotalItems}");
-
-        foreach (var item in inventory.Items)
-        {
-            Console.WriteLine(
-                $"{item.Barcode} | " +
-                $"Dif: {item.Difference} | " +
-                $"Cantidad: {item.Quantity}");
-        }
-
-        total += inventory.TotalItems;
-        successful++;
-
-        Console.WriteLine("RESULTADO: OK");
-    }
-    catch (Exception ex)
-    {
-        failed++;
-        Console.WriteLine($"ERROR: {ex.Message}");
-    }
+    Console.WriteLine(
+        $"{document.FileName} | " +
+        $"Folio: {document.Folio} | " +
+        $"Registros: {document.TotalItems}");
 }
 
 Console.WriteLine(new string('=', 60));
-Console.WriteLine($"Documentos correctos: {successful}");
-Console.WriteLine($"Documentos con errores: {failed}");
-Console.WriteLine($"Total de registros: {total}");
+Console.WriteLine("DUPLICADOS");
 
-Environment.ExitCode = failed == 0 ? 0 : 1;
+foreach (var duplicate in result.Duplicates)
+{
+    Console.WriteLine(duplicate);
+}
+
+Console.WriteLine(new string('=', 60));
+Console.WriteLine("ERRORES");
+
+foreach (var error in result.Errors)
+{
+    Console.WriteLine(error);
+}
+
+Console.WriteLine(new string('=', 60));
+Console.WriteLine($"Documentos unicos: {result.TotalDocuments}");
+Console.WriteLine($"Duplicados omitidos: {result.TotalDuplicates}");
+Console.WriteLine($"Errores: {result.TotalErrors}");
+Console.WriteLine($"Total de registros: {result.TotalItems}");
+Console.WriteLine($"Puede exportar: {result.CanExport}");
+
+Environment.ExitCode = result.CanExport ? 0 : 1;
+
