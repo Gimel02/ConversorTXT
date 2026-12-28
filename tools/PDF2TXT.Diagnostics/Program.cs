@@ -2,6 +2,8 @@
 using PDF2TXT.Infrastructure.Pdf;
 using PDF2TXT.Application.Services;
 
+var timestamp = DateTimeOffset.Now;
+
 var parser = new InventoryPdfParser();
 var detector = new DuplicateDetector();
 
@@ -67,8 +69,7 @@ try
 {
     var exporter = new TxtInventoryExporter();
 
-    var timestamp = DateTimeOffset.Now;
-
+    
     string outputPath = Path.Combine(
         Directory.GetCurrentDirectory(),
         "output",
