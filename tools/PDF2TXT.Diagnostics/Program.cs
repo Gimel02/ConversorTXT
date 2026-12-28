@@ -1,21 +1,20 @@
 ﻿
 using PDF2TXT.Infrastructure.Pdf;
 
-var reader = new PdfPigReader();
-var coordinateReader = new PdfCoordinateReader();
+var parser = new InventoryPdfParser();
 
 string samplesPath = Path.Combine(
     Directory.GetCurrentDirectory(),
     "data", "samples");
 
-string outputPath = Path.Combine(
-    Directory.GetCurrentDirectory(),
-    "data", "diagnostics");
-
-Directory.CreateDirectory(outputPath);
-
 var files = Directory.GetFiles(samplesPath, "*.pdf")
     .OrderBy(f => f);
+
+int total = 0;
+int successful = 0;
+int failed = 0;
+
+Console.WriteLine("DIAGNOSTICO DEL PARSER ESPACIAL V1");
 
 foreach (var file in files)
 {
@@ -24,35 +23,34 @@ foreach (var file in files)
 
     try
     {
-        var pages = reader.ReadPages(file);
-        var content = new List<string>();
+        var inventory = parser.Parse(file);
 
-        for (int i = 0; i < pages.Count; i++)
+        Console.WriteLine($"Folio: {inventory.Folio}");
+        Console.WriteLine($"Registros: {inventory.TotalItems}");
+
+        foreach (var item in inventory.Items)
         {
-            content.Add($"--- PÁGINA {i + 1} ---");
-            content.Add(pages[i]);
+            Console.WriteLine(
+                $"{item.Barcode} | " +
+                $"Dif: {item.Difference} | " +
+                $"Cantidad: {item.Quantity}");
         }
 
-        string name = Path.GetFileNameWithoutExtension(file);
+        total += inventory.TotalItems;
+        successful++;
 
-        File.WriteAllLines(
-            Path.Combine(outputPath, name + ".txt"),
-            content);
-
-        var coordinates = coordinateReader.ReadCoordinates(file);
-
-        File.WriteAllLines(
-            Path.Combine(outputPath, name + "_coordinates.txt"),
-            coordinates);
-
-        Console.WriteLine($"Paginas: {pages.Count}");
-        Console.WriteLine("Extraccion de texto: OK");
-        Console.WriteLine("Extraccion de coordenadas: OK");
+        Console.WriteLine("RESULTADO: OK");
     }
     catch (Exception ex)
     {
+        failed++;
         Console.WriteLine($"ERROR: {ex.Message}");
     }
 }
 
-Console.WriteLine("\nDiagnostico finalizado.");
+Console.WriteLine(new string('=', 60));
+Console.WriteLine($"Documentos correctos: {successful}");
+Console.WriteLine($"Documentos con errores: {failed}");
+Console.WriteLine($"Total de registros: {total}");
+
+Environment.ExitCode = failed == 0 ? 0 : 1;
