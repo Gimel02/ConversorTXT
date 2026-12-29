@@ -47,26 +47,61 @@ public sealed class TxtInventoryExporter : IInventoryExporter
             }
         }
 
+        
         string fullPath = Path.GetFullPath(outputPath);
 
         string directory = Path.GetDirectoryName(fullPath)!;
 
         Directory.CreateDirectory(directory);
 
-        using var stream = new FileStream(
-            fullPath,
-            FileMode.CreateNew,
-            FileAccess.Write);
-
-        using var writer = new StreamWriter(
-            stream,
-            new UTF8Encoding(false));
-
-        writer.NewLine = "\r\n";
-
-        foreach (var line in lines)
+        if (File.Exists(fullPath))
         {
-            writer.WriteLine(line);
+            throw new IOException(
+                "El archivo de destino ya existe.");
         }
+
+        string tempPath = Path.Combine(
+            directory,
+            $".{Guid.NewGuid():N}.tmp");
+
+        try
+        {
+            using (var stream = new FileStream(
+                tempPath,
+                FileMode.CreateNew,
+                FileAccess.Write))
+            {
+                using (var writer = new StreamWriter(
+                    stream,
+                    new UTF8Encoding(false),
+                    bufferSize: 4096,
+                    leaveOpen: true))
+                {
+                    writer.NewLine = "\r\n";
+
+                    foreach (var line in lines)
+                    {
+                        writer.WriteLine(line);
+                    }
+
+                    writer.Flush();
+                }
+
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(
+                tempPath,
+                fullPath,
+                overwrite: false);
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+            {
+                File.Delete(tempPath);
+            }
+        }
+
     }
 }

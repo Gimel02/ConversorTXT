@@ -148,6 +148,58 @@ public sealed class TxtInventoryExporterTests : IDisposable
             File.ReadAllText(OutputPath));
     }
 
+
+    [Fact]
+    public void Export_DoesNotLeaveTemporaryFiles()
+    {
+        _exporter.Export(
+            CreateBatch(), OutputPath, _timestamp);
+
+        Assert.Empty(
+            Directory.GetFiles(_directory, "*.tmp"));
+
+        Assert.Single(
+            Directory.GetFiles(_directory, "*.txt"));
+    }
+
+    [Fact]
+    public void Export_ConflictingBatchIsRejected()
+    {
+        var processor = new InventoryBatchProcessor(
+            new FakeParser(),
+            new DuplicateDetector());
+
+        var batch = processor.Process(
+            new[] { "valido.pdf" });
+
+        // Simular un lote con error de lectura.
+        var invalidProcessor = new InventoryBatchProcessor(
+            new FailingParser(),
+            new DuplicateDetector());
+
+        var invalidBatch = invalidProcessor.Process(
+            new[] { "invalido.pdf" });
+
+        Assert.True(batch.CanExport);
+        Assert.False(invalidBatch.CanExport);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            _exporter.Export(
+                invalidBatch, OutputPath, _timestamp));
+
+        Assert.False(File.Exists(OutputPath));
+    }
+
+    private sealed class FailingParser : IInventoryParser
+    {
+        public InventoryDocument Parse(string filePath)
+        {
+            throw new InvalidDataException(
+                "Error simulado de lectura.");
+        }
+    }
+
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))
