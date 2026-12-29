@@ -39,8 +39,18 @@ public sealed class InventoryBatchProcessor
 
                 if (document.TotalItems == 0)
                 {
-                    result.AddError(
-                        $"{document.FileName}: documento vacio.");
+                    string message =
+                        $"{document.FileName}: documento vacio.";
+
+                    result.AddError(message);
+
+                    result.AddFileResult(
+                        new InventoryFileResult(
+                            filePath,
+                            document.Folio,
+                            0,
+                            InventoryFileStatus.Error,
+                            message));
 
                     continue;
                 }
@@ -52,17 +62,37 @@ public sealed class InventoryBatchProcessor
                     if (_duplicateDetector.AreEquivalent(
                         existingDocument, document))
                     {
-                        result.AddDuplicate(
+                        string message =
                             $"{document.FileName}: " +
-                            $"folio {document.Folio} duplicado.");
+                            $"folio {document.Folio} duplicado.";
+
+                        result.AddDuplicate(message);
+
+                        result.AddFileResult(
+                            new InventoryFileResult(
+                                filePath,
+                                document.Folio,
+                                document.TotalItems,
+                                InventoryFileStatus.Duplicate,
+                                message));
 
                         continue;
                     }
 
-                    result.AddError(
+                    string conflictMessage =
                         $"{document.FileName}: conflicto en " +
                         $"folio {document.Folio}. " +
-                        "Los registros son diferentes.");
+                        "Los registros son diferentes.";
+
+                    result.AddError(conflictMessage);
+
+                    result.AddFileResult(
+                        new InventoryFileResult(
+                            filePath,
+                            document.Folio,
+                            document.TotalItems,
+                            InventoryFileStatus.Error,
+                            conflictMessage));
 
                     continue;
                 }
@@ -71,12 +101,29 @@ public sealed class InventoryBatchProcessor
                     document.Folio, document);
 
                 result.AddDocument(document);
+
+                result.AddFileResult(
+                    new InventoryFileResult(
+                        filePath,
+                        document.Folio,
+                        document.TotalItems,
+                        InventoryFileStatus.Accepted));
             }
             catch (Exception ex)
             {
-                result.AddError(
+                string message =
                     $"{Path.GetFileName(filePath)}: " +
-                    ex.Message);
+                    ex.Message;
+
+                result.AddError(message);
+
+                result.AddFileResult(
+                    new InventoryFileResult(
+                        filePath,
+                        null,
+                        0,
+                        InventoryFileStatus.Error,
+                        message));
             }
         }
 

@@ -9,6 +9,8 @@ public sealed class BatchResult
     private readonly List<string> _duplicates = new();
     private readonly List<string> _errors = new();
 
+    private readonly List<InventoryFileResult> _fileResults = new();
+
     public IReadOnlyList<InventoryDocument> Documents
         => _documents.AsReadOnly();
 
@@ -17,6 +19,9 @@ public sealed class BatchResult
 
     public IReadOnlyList<string> Errors
         => _errors.AsReadOnly();
+
+    public IReadOnlyList<InventoryFileResult> FileResults
+        => _fileResults.AsReadOnly();
 
     public int TotalDocuments => _documents.Count;
 
@@ -43,5 +48,10 @@ public sealed class BatchResult
     internal void AddError(string message)
     {
         _errors.Add(message);
+    }
+
+    internal void AddFileResult(InventoryFileResult result)
+    {
+        _fileResults.Add(result);
     }
 }
