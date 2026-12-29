@@ -255,10 +255,11 @@
                     </Grid>
 
 
-                    <StackPanel IsVisible="{Binding IsEmpty}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Spacing="10">
+                    <StackPanel Grid.Row="1"
+                        IsVisible="{Binding IsEmpty}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10">
 
                         <PathIcon Width="36"
                                 Height="36"
@@ -271,10 +272,14 @@
 
                     </StackPanel>
 
-                    <ListBox ItemsSource="{Binding Files}"
-                            IsVisible="{Binding HasFiles}"
-                            Background="Transparent"
-                            BorderThickness="0">
+                    <ListBox Grid.Row="1"
+                        ItemsSource="{Binding Files}"
+                        IsVisible="{Binding HasFiles}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ClipToBounds="True"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem">
