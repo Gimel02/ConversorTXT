@@ -36,6 +36,28 @@ public sealed class InventoryPdfParser : IInventoryParser
 
         string fullText = string.Join("\n", pages);
 
+
+        string[] requiredHeaders =
+        {
+            "CodBar",
+            "Artículo",
+            "Invent",
+            "Dif."
+        };
+
+        foreach (string header in requiredHeaders)
+        {
+            if (!fullText.Contains(
+                header,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(
+                    $"Formato de inventario no reconocido. " +
+                    $"Encabezado faltante: {header}");
+            }
+        }
+
+
         var folioMatch = Regex.Match(
             fullText,
             @"Folio\s*:\s*(\d+)",
@@ -66,6 +88,41 @@ public sealed class InventoryPdfParser : IInventoryParser
                     Regex.IsMatch(w.Text, @"^100\d{6}$"))
                 .OrderByDescending(w => w.BoundingBox.Bottom)
                 .ToList();
+            
+
+            var barcodeWords = words
+                .Where(w =>
+                    w.BoundingBox.Left >= BarcodeMinX &&
+                    w.BoundingBox.Left < BarcodeMaxX &&
+                    Regex.IsMatch(w.Text, @"^[0-9]{5,14}$"))
+                .ToList();
+
+            if (barcodeWords.Count != sapWords.Count)
+            {
+                throw new InvalidDataException(
+                    $"Pagina {page.Number}: " +
+                    $"se encontraron {barcodeWords.Count} codigos " +
+                    $"de barras y {sapWords.Count} articulos SAP. " +
+                    "Posible omision de registros.");
+            }
+
+            foreach (var barcodeWord in barcodeWords)
+            {
+                var matchingSap = sapWords.Count(sap =>
+                    Math.Abs(
+                        sap.BoundingBox.Bottom -
+                        barcodeWord.BoundingBox.Bottom)
+                    <= RowTolerance);
+
+                if (matchingSap != 1)
+                {
+                    throw new InvalidDataException(
+                        $"Pagina {page.Number}: " +
+                        $"el codigo {barcodeWord.Text} " +
+                        $"tiene {matchingSap} articulos SAP asociados.");
+                }
+            }
+
 
             foreach (var sap in sapWords)
             {
