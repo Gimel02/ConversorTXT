@@ -1,22 +1,271 @@
+
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:PDF2TXT.Desktop.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="PDF2TXT.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="PDF2TXT.Desktop">
+        Title="PDF2TXT | Conversor de inventarios"
+        Width="850"
+        Height="780"
+        MinWidth="650"
+        MinHeight="650"
+        WindowStartupLocation="CenterScreen"
+        Background="#111827"
+        FontFamily="Inter">
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+    <Window.Styles>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+        <Style Selector="TextBlock.heading">
+            <Setter Property="Foreground" Value="#F8FAFC"/>
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <Style Selector="TextBlock.secondary">
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="18"/>
+        </Style>
+
+        <Style Selector="TextBlock.counter">
+            <Setter Property="FontSize" Value="32"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+
+    </Window.Styles>
+
+    <Grid Margin="28"
+          RowDefinitions="Auto,Auto,Auto,*,Auto,Auto"
+          RowSpacing="18">
+
+        <!-- ENCABEZADO -->
+
+        <Grid Grid.Row="0"
+              ColumnDefinitions="Auto,*,Auto"
+              ColumnSpacing="14">
+
+            <Border Width="56"
+                    Height="56"
+                    Background="#1E3A5F"
+                    CornerRadius="12">
+
+                <PathIcon Width="28"
+                          Height="28"
+                          Foreground="#60A5FA"
+                          Data="M5,2 L14,2 L20,8 L20,22 L5,22 Z M14,2 L14,8 L20,8 M8,13 L17,13 M8,17 L17,17"/>
+            </Border>
+
+            <StackPanel Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Spacing="4">
+
+                <TextBlock Text="PDF2TXT"
+                           Classes="heading"/>
+
+                <TextBlock Text="Conversor de inventarios"
+                           Classes="secondary"/>
+
+            </StackPanel>
+
+            <Border Grid.Column="2"
+                    Background="#1E293B"
+                    CornerRadius="8"
+                    Padding="12,6"
+                    VerticalAlignment="Center">
+
+                <TextBlock Text="v1.0"
+                           Foreground="#94A3B8"/>
+
+            </Border>
+
+        </Grid>
+
+        <!-- AREA DE CARGA -->
+
+        <Border Grid.Row="1"
+                Background="#172033"
+                BorderBrush="#475569"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="24">
+
+            <StackPanel HorizontalAlignment="Center"
+                        Spacing="12">
+
+                <PathIcon Width="42"
+                          Height="42"
+                          Foreground="#60A5FA"
+                          Data="M12,16 L12,3 M6,9 L12,3 L18,9 M3,16 L3,21 L21,21 L21,16"/>
+
+                <TextBlock Text="Arrastra tus archivos PDF aquí"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="#F8FAFC"
+                           HorizontalAlignment="Center"/>
+
+                <TextBlock Text="Selecciona uno o varios documentos de inventario"
+                           Classes="secondary"
+                           TextAlignment="Center"/>
+
+                <Button x:Name="SelectFilesButton"
+                        Content="Seleccionar archivos"
+                        Background="#334155"
+                        Foreground="White"
+                        CornerRadius="8"
+                        Padding="20,10"
+                        HorizontalAlignment="Center"/>
+
+            </StackPanel>
+
+        </Border>
+
+        <!-- CONTADORES -->
+
+        <Grid Grid.Row="2"
+              ColumnDefinitions="*,*,*"
+              ColumnSpacing="12">
+
+            <Border Classes="panel">
+
+                <StackPanel Spacing="6">
+
+                    <TextBlock Text="Documentos"
+                               Classes="secondary"/>
+
+                    <TextBlock Text="0"
+                               Classes="counter"
+                               Foreground="#F8FAFC"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <Border Grid.Column="1"
+                    Classes="panel">
+
+                <StackPanel Spacing="6">
+
+                    <TextBlock Text="Duplicados"
+                               Classes="secondary"/>
+
+                    <TextBlock Text="0"
+                               Classes="counter"
+                               Foreground="#FBBF24"/>
+
+                </StackPanel>
+
+            </Border>
+
+            <Border Grid.Column="2"
+                    Classes="panel">
+
+                <StackPanel Spacing="6">
+
+                    <TextBlock Text="Registros"
+                               Classes="secondary"/>
+
+                    <TextBlock Text="0"
+                               Classes="counter"
+                               Foreground="#4ADE80"/>
+
+                </StackPanel>
+
+            </Border>
+
+        </Grid>
+
+        <!-- LISTA DE DOCUMENTOS -->
+
+        <Border Grid.Row="3"
+                Classes="panel">
+
+            <Grid RowDefinitions="Auto,*,Auto"
+                  RowSpacing="12">
+
+                <Grid ColumnDefinitions="*,Auto">
+
+                    <TextBlock Text="Archivos seleccionados"
+                               FontSize="16"
+                               FontWeight="SemiBold"
+                               Foreground="#F8FAFC"
+                               VerticalAlignment="Center"/>
+
+                    <Button Grid.Column="1"
+                            x:Name="ClearFilesButton"
+                            Content="Limpiar lista"
+                            Background="Transparent"
+                            Foreground="#94A3B8"
+                            IsEnabled="False"/>
+
+                </Grid>
+
+                <StackPanel Grid.Row="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="10">
+
+                    <PathIcon Width="36"
+                              Height="36"
+                              Foreground="#64748B"
+                              Data="M5,2 L14,2 L20,8 L20,22 L5,22 Z M14,2 L14,8 L20,8"/>
+
+                    <TextBlock Text="No hay documentos seleccionados"
+                               Classes="secondary"
+                               TextAlignment="Center"/>
+
+                </StackPanel>
+
+                <TextBlock Grid.Row="2"
+                           Text="0 folios únicos · 0 errores"
+                           Classes="secondary"
+                           HorizontalAlignment="Center"/>
+
+            </Grid>
+
+        </Border>
+
+        <!-- BOTON DE CONVERSION -->
+
+        <Button Grid.Row="4"
+                x:Name="ConvertButton"
+                Classes="primary"
+                Content="Convertir PDF a TXT"
+                HorizontalAlignment="Stretch"
+                IsEnabled="False"/>
+
+        <!-- PIE DE PAGINA -->
+
+        <StackPanel Grid.Row="5"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Center"
+                    Spacing="8">
+
+            <Ellipse Width="8"
+                     Height="8"
+                     Fill="#4ADE80"
+                     VerticalAlignment="Center"/>
+
+            <TextBlock Text="Procesamiento 100% local · Sin conexión a Internet"
+                       Classes="secondary"
+                       FontSize="12"/>
+
+        </StackPanel>
+
+    </Grid>
 
 </Window>
