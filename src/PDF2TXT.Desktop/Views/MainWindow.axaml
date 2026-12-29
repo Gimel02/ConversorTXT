@@ -132,6 +132,7 @@
                         Foreground="White"
                         CornerRadius="8"
                         Padding="20,10"
+                        IsEnabled="{Binding CanModifyFiles}"
                         HorizontalAlignment="Center"/>
 
             </StackPanel>
@@ -210,12 +211,11 @@
                                VerticalAlignment="Center"/>
 
                     <Button Grid.Column="1"
-                                x:Name="ClearFilesButton"
-                                Content="Limpiar lista"
-                                Background="Transparent"
-                                Foreground="#94A3B8"
-                                Command="{Binding ClearFilesCommand}"
-                                IsEnabled="{Binding HasFiles}"/>
+                            x:Name="ClearFilesButton"
+                            Content="Limpiar lista"
+                            Background="Transparent"
+                            Foreground="#94A3B8"
+                            Command="{Binding ClearFilesCommand}"/>
 
                 </Grid>
 
@@ -328,6 +328,7 @@
                                         <TextBlock Grid.Column="4"
                                                 Text="{Binding Status}"
                                                 Foreground="{Binding StatusColor}"
+                                                ToolTip.Tip="{Binding Message}"
                                                 FontSize="12"
                                                 VerticalAlignment="Center"
                                                 TextAlignment="Right"/>
@@ -360,9 +361,10 @@
         <Button Grid.Row="4"
                 x:Name="ConvertButton"
                 Classes="primary"
-                Content="Convertir PDF a TXT"
+                Content="{Binding ConvertButtonText}"
+                Command="{Binding ConvertCommand}"
                 HorizontalAlignment="Stretch"
-                IsEnabled="False"/>
+                IsEnabled="{Binding CanConvert}"/>
 
         <!-- PIE DE PAGINA -->
 

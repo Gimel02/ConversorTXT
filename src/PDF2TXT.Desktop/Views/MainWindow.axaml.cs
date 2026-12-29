@@ -31,6 +31,16 @@ public partial class MainWindow : Window
         object? sender,
         DragEventArgs e)
     {
+        if (DataContext is MainViewModel viewModel &&
+            viewModel.IsBusy)
+        {
+            ResetDropZone();
+
+            e.DragEffects = DragDropEffects.None;
+            e.Handled = true;
+
+            return;
+        }
         bool hasFiles =
             e.DataTransfer.Contains(DataFormat.File);
 

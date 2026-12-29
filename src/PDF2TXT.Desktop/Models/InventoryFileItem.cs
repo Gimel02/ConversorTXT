@@ -12,6 +12,9 @@ public partial class InventoryFileItem : ObservableObject
         Path.GetFileName(FilePath);
 
     [ObservableProperty]
+    private string? message;
+    
+    [ObservableProperty]
     private string folio = "—";
 
     [ObservableProperty]

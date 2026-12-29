@@ -4,16 +4,26 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PDF2TXT.Desktop.Models;
+using PDF2TXT.Application.Models;
+using PDF2TXT.Application.Services;
+using PDF2TXT.Infrastructure.Pdf;
 
 namespace PDF2TXT.Desktop.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
+    private readonly InventoryBatchProcessor _processor;
+
     public ObservableCollection<InventoryFileItem> Files
-    { get; } = new();
+        { get; } = new();
+
+    public BatchResult? CurrentBatch { get; private set; }
+
+    public DateTimeOffset RequestTimestamp { get; private set; }
 
     [ObservableProperty]
     private int documentCount;
@@ -31,20 +41,56 @@ public partial class MainViewModel : ViewModelBase
     private bool isEmpty = true;
 
     [ObservableProperty]
+    private bool isBusy;
+
+    [ObservableProperty]
     private string summary = "0 folios únicos · 0 errores";
+
+    [ObservableProperty]
+    private string convertButtonText = "Convertir PDF a TXT";
+
+    public bool CanModifyFiles => !IsBusy;
+
+    public bool CanConvert => HasFiles && !IsBusy;
 
     public MainViewModel()
     {
+        _processor = new InventoryBatchProcessor(
+            new InventoryPdfParser(),
+            new DuplicateDetector());
+
         Files.CollectionChanged += (_, _) =>
         {
             DocumentCount = Files.Count;
             HasFiles = Files.Count > 0;
             IsEmpty = Files.Count == 0;
+
+            ResetResults();
         };
+    }
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanModifyFiles));
+        OnPropertyChanged(nameof(CanConvert));
+
+        ClearFilesCommand.NotifyCanExecuteChanged();
+        ConvertCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnHasFilesChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanConvert));
+
+        ClearFilesCommand.NotifyCanExecuteChanged();
+        ConvertCommand.NotifyCanExecuteChanged();
     }
 
     public void AddFiles(IEnumerable<string> paths)
     {
+        if (IsBusy)
+            return;
+
         foreach (string path in paths)
         {
             if (string.IsNullOrWhiteSpace(path))
@@ -73,13 +119,140 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    [RelayCommand]
-    private void ClearFiles()
+    private void ResetResults()
     {
-        Files.Clear();
+        CurrentBatch = null;
 
         DuplicateCount = 0;
         RecordCount = 0;
+
         Summary = "0 folios únicos · 0 errores";
+
+        foreach (var file in Files)
+        {
+            file.Folio = "—";
+            file.RecordCount = 0;
+            file.Status = "Pendiente";
+            file.StatusColor = "#94A3B8";
+            file.Message = null;
+        }
+    }
+
+    private bool CanClearFiles()
+    {
+        return HasFiles && !IsBusy;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanClearFiles))]
+    private void ClearFiles()
+    {
+        Files.Clear();
+    }
+
+    private bool CanExecuteConversion()
+    {
+        return CanConvert;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanExecuteConversion))]
+    private async Task ConvertAsync()
+    {
+        if (!CanConvert)
+            return;
+
+        RequestTimestamp = DateTimeOffset.Now;
+
+        IsBusy = true;
+
+        try
+        {
+            ResetResults();
+
+            ConvertButtonText = "Procesando documentos...";
+            Summary = "Analizando archivos PDF...";
+
+            var paths = Files
+                .Select(file => file.FilePath)
+                .ToArray();
+
+            foreach (var file in Files)
+            {
+                file.Status = "Procesando";
+                file.StatusColor = "#60A5FA";
+            }
+
+            var result = await Task.Run(
+                () => _processor.Process(paths));
+
+            var resultsByPath = result.FileResults
+                .ToDictionary(
+                    file => file.FilePath,
+                    StringComparer.Ordinal);
+
+            foreach (var file in Files)
+            {
+                if (!resultsByPath.TryGetValue(
+                    file.FilePath,
+                    out var fileResult))
+                {
+                    throw new InvalidDataException(
+                        $"No se obtuvo resultado para {file.FileName}.");
+                }
+
+                file.Folio = fileResult.Folio ?? "—";
+                file.RecordCount = fileResult.RecordCount;
+                file.Message = fileResult.Message;
+
+                switch (fileResult.Status)
+                {
+                    case InventoryFileStatus.Accepted:
+
+                        file.Status = "Correcto";
+                        file.StatusColor = "#4ADE80";
+
+                        break;
+
+                    case InventoryFileStatus.Duplicate:
+
+                        file.Status = "Duplicado";
+                        file.StatusColor = "#FBBF24";
+
+                        break;
+
+                    case InventoryFileStatus.Error:
+
+                        file.Status = "Error";
+                        file.StatusColor = "#F87171";
+
+                        break;
+                }
+            }
+
+            CurrentBatch = result;
+
+            DuplicateCount = result.TotalDuplicates;
+            RecordCount = result.TotalItems;
+
+            Summary =
+                $"{result.TotalDocuments} folios únicos · " +
+                $"{result.TotalErrors} errores";
+
+            if (!result.CanExport)
+            {
+                Summary += " · Exportación bloqueada";
+            }
+        }
+        catch (Exception ex)
+        {
+            ResetResults();
+
+            Summary = $"Error de procesamiento: {ex.Message}";
+        }
+        finally
+        {
+            ConvertButtonText = "Convertir PDF a TXT";
+
+            IsBusy = false;
+        }
     }
 }
