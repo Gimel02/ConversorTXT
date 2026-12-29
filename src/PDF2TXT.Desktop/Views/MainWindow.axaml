@@ -98,6 +98,8 @@
         <!-- AREA DE CARGA -->
 
         <Border Grid.Row="1"
+                x:Name="DropZone"
+                DragDrop.AllowDrop="True"
                 Background="#172033"
                 BorderBrush="#475569"
                 BorderThickness="1"
