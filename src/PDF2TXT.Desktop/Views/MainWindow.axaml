@@ -123,6 +123,7 @@
                            TextAlignment="Center"/>
 
                 <Button x:Name="SelectFilesButton"
+                        Click="SelectFiles_Click"
                         Content="Seleccionar archivos"
                         Background="#334155"
                         Foreground="White"
@@ -147,7 +148,7 @@
                     <TextBlock Text="Documentos"
                                Classes="secondary"/>
 
-                    <TextBlock Text="0"
+                    <TextBlock Text="{Binding DocumentCount}"
                                Classes="counter"
                                Foreground="#F8FAFC"/>
 
@@ -163,7 +164,7 @@
                     <TextBlock Text="Duplicados"
                                Classes="secondary"/>
 
-                    <TextBlock Text="0"
+                    <TextBlock Text="{Binding DuplicateCount}"
                                Classes="counter"
                                Foreground="#FBBF24"/>
 
@@ -179,7 +180,7 @@
                     <TextBlock Text="Registros"
                                Classes="secondary"/>
 
-                    <TextBlock Text="0"
+                    <TextBlock Text="{Binding RecordCount}"
                                Classes="counter"
                                Foreground="#4ADE80"/>
 
@@ -206,32 +207,83 @@
                                VerticalAlignment="Center"/>
 
                     <Button Grid.Column="1"
-                            x:Name="ClearFilesButton"
-                            Content="Limpiar lista"
-                            Background="Transparent"
-                            Foreground="#94A3B8"
-                            IsEnabled="False"/>
+                                x:Name="ClearFilesButton"
+                                Content="Limpiar lista"
+                                Background="Transparent"
+                                Foreground="#94A3B8"
+                                Command="{Binding ClearFilesCommand}"
+                                IsEnabled="{Binding HasFiles}"/>
 
                 </Grid>
 
-                <StackPanel Grid.Row="1"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Spacing="10">
+                
+                <Grid Grid.Row="1">
 
-                    <PathIcon Width="36"
-                              Height="36"
-                              Foreground="#64748B"
-                              Data="M5,2 L14,2 L20,8 L20,22 L5,22 Z M14,2 L14,8 L20,8"/>
+                    <StackPanel IsVisible="{Binding IsEmpty}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Spacing="10">
 
-                    <TextBlock Text="No hay documentos seleccionados"
-                               Classes="secondary"
-                               TextAlignment="Center"/>
+                        <PathIcon Width="36"
+                                Height="36"
+                                Foreground="#64748B"
+                                Data="M5,2 L14,2 L20,8 L20,22 L5,22 Z"/>
 
-                </StackPanel>
+                        <TextBlock Text="No hay documentos seleccionados"
+                                Classes="secondary"
+                                TextAlignment="Center"/>
+
+                    </StackPanel>
+
+                    <ListBox ItemsSource="{Binding Files}"
+                            IsVisible="{Binding HasFiles}"
+                            Background="Transparent"
+                            BorderThickness="0">
+
+                        <ListBox.ItemTemplate>
+
+                            <DataTemplate x:DataType="x:String">
+
+                                <Border Background="#243247"
+                                        CornerRadius="8"
+                                        Padding="12"
+                                        Margin="0,3">
+
+                                    <Grid ColumnDefinitions="Auto,*,Auto"
+                                        ColumnSpacing="12">
+
+                                        <PathIcon Width="20"
+                                                Height="20"
+                                                Foreground="#60A5FA"
+                                                Data="M5,2 L14,2 L20,8 L20,22 L5,22 Z"/>
+
+                                        <TextBlock Grid.Column="1"
+                                                Text="{Binding}"
+                                                Foreground="#E2E8F0"
+                                                TextTrimming="CharacterEllipsis"
+                                                VerticalAlignment="Center"/>
+
+                                        <TextBlock Grid.Column="2"
+                                                Text="Pendiente"
+                                                Foreground="#94A3B8"
+                                                FontSize="12"
+                                                VerticalAlignment="Center"/>
+
+                                    </Grid>
+
+                                </Border>
+
+                            </DataTemplate>
+
+                        </ListBox.ItemTemplate>
+
+                    </ListBox>
+
+                </Grid>
+
 
                 <TextBlock Grid.Row="2"
-                           Text="0 folios únicos · 0 errores"
+                           Text="{Binding Summary}"
                            Classes="secondary"
                            HorizontalAlignment="Center"/>
 
