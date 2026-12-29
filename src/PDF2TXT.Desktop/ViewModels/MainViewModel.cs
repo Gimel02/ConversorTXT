@@ -6,12 +6,14 @@ using System.IO;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PDF2TXT.Desktop.Models;
 
 namespace PDF2TXT.Desktop.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
-    public ObservableCollection<string> Files { get; } = new();
+    public ObservableCollection<InventoryFileItem> Files
+    { get; } = new();
 
     [ObservableProperty]
     private int documentCount;
@@ -63,9 +65,10 @@ public partial class MainViewModel : ViewModelBase
                 ? StringComparer.OrdinalIgnoreCase
                 : StringComparer.Ordinal;
 
-            if (!Files.Contains(fullPath, comparer))
+            if (!Files.Any(file =>
+                comparer.Equals(file.FilePath, fullPath)))
             {
-                Files.Add(fullPath);
+                Files.Add(new InventoryFileItem(fullPath));
             }
         }
     }
