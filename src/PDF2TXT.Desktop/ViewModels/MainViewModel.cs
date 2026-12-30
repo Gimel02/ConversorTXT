@@ -11,12 +11,19 @@ using PDF2TXT.Desktop.Models;
 using PDF2TXT.Application.Models;
 using PDF2TXT.Application.Services;
 using PDF2TXT.Infrastructure.Pdf;
+using PDF2TXT.Application.Interfaces;
+using PDF2TXT.Infrastructure.Export;
+using PDF2TXT.Desktop.Services;
 
 namespace PDF2TXT.Desktop.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
     private readonly InventoryBatchProcessor _processor;
+
+    private readonly IInventoryExporter _exporter;
+
+    private readonly ISaveFileDialog? _saveFileDialog;
 
     public ObservableCollection<InventoryFileItem> Files
         { get; } = new();
@@ -33,6 +40,12 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty]
     private int recordCount;
+
+    [ObservableProperty]
+    private string? exportedFilePath;
+
+    [ObservableProperty]
+    private bool hasExportedFile;
 
     [ObservableProperty]
     private bool hasFiles;
@@ -53,8 +66,16 @@ public partial class MainViewModel : ViewModelBase
 
     public bool CanConvert => HasFiles && !IsBusy;
 
-    public MainViewModel()
+    public MainViewModel() : this(null)
     {
+    }
+
+    public MainViewModel(ISaveFileDialog? saveFileDialog)
+    {
+        _saveFileDialog = saveFileDialog;
+
+        _exporter = new TxtInventoryExporter();
+
         _processor = new InventoryBatchProcessor(
             new InventoryPdfParser(),
             new DuplicateDetector());
@@ -122,6 +143,10 @@ public partial class MainViewModel : ViewModelBase
     private void ResetResults()
     {
         CurrentBatch = null;
+
+        ExportedFilePath = null;
+
+        HasExportedFile = false;
 
         DuplicateCount = 0;
         RecordCount = 0;
@@ -237,10 +262,64 @@ public partial class MainViewModel : ViewModelBase
                 $"{result.TotalDocuments} folios únicos · " +
                 $"{result.TotalErrors} errores";
 
+            
             if (!result.CanExport)
             {
                 Summary += " · Exportación bloqueada";
+
+                return;
             }
+
+            if (_saveFileDialog is null)
+            {
+                Summary += " · Selector de guardado no disponible";
+
+                return;
+            }
+
+            try
+            {
+                ConvertButtonText = "Seleccionando destino...";
+
+                string suggestedName =
+                    $"Inventario_{RequestTimestamp:yyyyMMdd_HHmmss}.txt";
+
+                string? outputPath =
+                    await _saveFileDialog.SelectOutputPathAsync(
+                        suggestedName);
+
+                if (outputPath is null)
+                {
+                    Summary += " · Guardado cancelado";
+
+                    return;
+                }
+
+                ConvertButtonText = "Guardando archivo TXT...";
+
+                var timestamp = RequestTimestamp;
+
+                await Task.Run(() =>
+                    _exporter.Export(
+                        result,
+                        outputPath,
+                        timestamp));
+
+                ExportedFilePath = outputPath;
+
+                HasExportedFile = true;
+
+                Summary += " · TXT generado correctamente";
+            }
+            catch (Exception ex)
+            {
+                ExportedFilePath = null;
+
+                HasExportedFile = false;
+
+                Summary += $" · Error al guardar: {ex.Message}";
+            }
+
         }
         catch (Exception ex)
         {

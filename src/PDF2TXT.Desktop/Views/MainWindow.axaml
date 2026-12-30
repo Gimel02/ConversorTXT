@@ -347,10 +347,25 @@
                 </Grid>
 
 
-                <TextBlock Grid.Row="2"
-                           Text="{Binding Summary}"
-                           Classes="secondary"
-                           HorizontalAlignment="Center"/>
+                
+                    <StackPanel Grid.Row="2"
+                                Spacing="6">
+
+                        <TextBlock Text="{Binding Summary}"
+                                Classes="secondary"
+                                TextAlignment="Center"
+                                TextWrapping="Wrap"/>
+
+                        <TextBlock Text="{Binding ExportedFilePath}"
+                                IsVisible="{Binding HasExportedFile}"
+                                Foreground="#4ADE80"
+                                FontSize="12"
+                                TextTrimming="CharacterEllipsis"
+                                TextAlignment="Center"
+                                ToolTip.Tip="{Binding ExportedFilePath}"/>
+
+                    </StackPanel>
+
 
             </Grid>
 
